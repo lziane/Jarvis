@@ -1,0 +1,30 @@
+﻿# Données personnelles et bases locales
+data/
+logs/
+backups/
+
+# Modèles IA volumineux
+models/
+*.gguf
+
+# Identifiants et secrets
+.env
+.env.*
+!.env.example
+**/browser_profiles/
+**/*_profile/
+**/cookies/
+**/sessions/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# IDE et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

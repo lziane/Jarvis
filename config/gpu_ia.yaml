@@ -1,0 +1,132 @@
+# GPU_IA Configuration
+# Architecture: Local inference with llama.cpp + Vulkan acceleration
+
+inference:
+  backend: "llama.cpp"
+  acceleration: "vulkan"
+  server:
+    host: "127.0.0.1"
+    port: 8081
+    # Only bind to localhost - no external network access
+    allowed_origins: ["http://127.0.0.1:8081"]
+  model:
+    name: "SmolLM2-1.7B-Instruct"
+    repo: "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF"
+    file: "SmolLM2-1.7B-Instruct-Q4_K_M.gguf"
+    quantization: "Q4_K_M"
+    estimated_size_gb: 1.2
+  context:
+    size: 8192
+    # All layers on GPU
+    gpu_layers: -1
+    # Single model loaded at a time
+    max_models: 1
+  performance:
+    # Target metrics for validation
+    target_vram_gb: 8
+    target_first_token_ms: 500
+    target_tokens_per_sec: 20
+    target_p95_latency_ms: 100
+
+router:
+  # Central orchestrator - single agent, multiple "hats"
+  default_mode: "conversation"
+  modes:
+    conversation:
+      name: "Conversationnel"
+      description: "Mode discussion générale"
+      system_prompt: "config/prompts/conversation.yaml"
+      tools: []
+      permissions: ["chat"]
+      memory_namespace: "conversation_history"
+    secretaire:
+      name: "Agent Secrétaire"
+      description: "Gestion Gmail, Zimbra, Google Calendar"
+      system_prompt: "config/prompts/secretaire.yaml"
+      tools: ["gmail_collect", "gmail_send", "zimbra_collect", "zimbra_send", "calendar_read", "calendar_write", "search_memory", "classify_message", "extract_tasks", "manage_attachments", "backup_create", "backup_restore"]
+      permissions: ["email_read", "email_send", "calendar_read", "calendar_write", "file_read"]
+      memory_namespace: "secretaire_memory"
+  # Mode switching preserves inference engine, isolates context
+  context_isolation: true
+  shared_inference: true
+
+memory:
+  # Memory system - SQLite + FTS5
+  database: "data/gpu_ia.db"
+  # Separate memory spaces per mode
+  namespaces:
+    conversation: "conversation_history"
+    secretaire: "secretaire_memory"
+  # Retention policies
+  retention:
+    conversation_days: 90
+    secretaire_active_days: 30
+    secretaire_archive_path: "data/poubelle/"
+
+security:
+  # 100% local - no external AI providers
+  allow_external_inference: false
+  allowed_providers: []
+  # Inference server binds only to localhost
+  enforce_localhost_only: true
+  # No cloud fallback
+  allow_cloud_fallback: false
+  # Content validation
+  max_input_tokens: 8192
+  sanitize_inputs: true
+
+logging:
+  level: "INFO"
+  directory: "logs"
+  structured: true
+  subsystems:
+    - router
+    - inference
+    - gmail
+    - zimbra
+    - calendar
+    - attachments
+    - memory
+    - backup
+    - collectors
+  rotation:
+    max_size_mb: 10
+    max_files: 10
+  # Never log sensitive data
+  redact:
+    - "password"
+    - "token"
+    - "cookie"
+    - "secret"
+    - "authorization"
+
+scheduler:
+  timezone: "Europe/Paris"
+  # Single internal scheduler
+  sync_schedule:
+    gmail: ["07:00", "12:00", "16:00", "20:00"]
+    zimbra: "*/30 06-23 * * *"  # Every 30 min 6am-11pm
+    calendar: "0 7-22 * * *"    # Hourly 7am-10pm
+
+paths:
+  models: "models"
+  data: "data"
+  logs: "logs"
+  config: "config"
+  temp: "data/temp"
+  quarantine: "data/quarantine"
+  attachments: "data/attachments"
+  backups: "data/backups"
+  poubelle: "data/poubelle"
+
+collectors:
+  gmail:
+    base_url: "https://mail.google.com"
+    auth_required: true
+  zimbra:
+    base_url: "https://zimbra.supinfo.com"
+    auth_required: true
+    ui_mode: "modern"  # "classic" or "modern"
+  calendar:
+    base_url: "https://calendar.google.com"
+    auth_required: true

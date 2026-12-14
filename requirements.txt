@@ -1,0 +1,22 @@
+# GPU_IA Dependencies
+# Core
+pyyaml>=6.0.1
+aiohttp>=3.9.0
+
+# Database
+# sqlite3 is built-in
+
+# Logging
+# logging is built-in
+
+# System
+psutil>=5.9.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+
+# Development
+black>=23.0.0
+ruff>=0.1.0
+mypy>=1.5.0

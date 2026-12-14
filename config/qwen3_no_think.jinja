@@ -1,0 +1,28 @@
+{%- if tools %}
+    {{- 'system\n' }}
+    {%- if messages[0].role == 'system' %}
+        {{- messages[0].content + '\n\n' }}
+    {%- endif %}
+    {{- "# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>" }}
+    {%- for tool in tools %}
+        {{- "\n" }}
+        {{- tool | tojson }}
+    {%- endfor %}
+    {{- "\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>\n" }}
+{%- else %}
+    {%- if messages[0].role == 'system' %}
+        {{- 'system\n' + messages[0].content + '\n' }}
+    {%- endif %}
+{%- endif %}
+{%- for message in messages %}
+    {%- if (message.role == "user") or (message.role == "system" and not loop.first) %}
+        {{- 'user\n' + message.content + ' \n' }}
+    {%- elif message.role == "assistant" %}
+        {{- 'assistant\n' + (message.content if message.content is defined and message.content is not none else '') + ' \n' }}
+    {%- elif message.role == "tool" %}
+        {{- 'user\ntool\n' + message.content + '\ntool\n \n' }}
+    {%- endif %}
+{%- endfor %}
+{%- if add_generation_prompt %}
+    {{- 'assistant\n' }}
+{%- endif %}
